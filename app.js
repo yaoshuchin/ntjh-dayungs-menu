@@ -811,9 +811,12 @@
     els.editOrderForm.addEventListener("submit", saveEditedOrder);
 
     els.btnClearAllRecords.addEventListener("click", () => {
-      if (state.orders.length === 0) return;
-      requireAdmin(() => {
-        if (confirm("確定要清除全部南投國中訂購紀錄嗎？")) {
+      if (state.orders.length === 0) {
+        showToast("目前尚無訂購紀錄可清除");
+        return;
+      }
+      requirePasswordAlways(() => {
+        if (confirm("確定要清除全部南投國中訂購紀錄嗎？此動作無法復原。")) {
           state.orders = [];
           saveOrders();
           renderRecordsModal();
@@ -850,6 +853,10 @@
       callback();
       return;
     }
+    requirePasswordAlways(callback);
+  }
+
+  function requirePasswordAlways(callback) {
     state.pendingAdminAction = callback;
     els.authPasswordInput.value = "";
     els.authErrorMsg.hidden = true;
