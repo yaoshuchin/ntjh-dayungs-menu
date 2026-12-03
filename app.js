@@ -10,7 +10,8 @@
     orders: loadOrders(),
     adminUnlocked: false,
     pendingAdminAction: null,
-    editingOrderId: null
+    editingOrderId: null,
+    recordViewMode: "detail"
   };
 
   // DOM References
@@ -86,8 +87,15 @@
     editStudentSeat: document.getElementById("editStudentSeat"),
     editOrderItemsContainer: document.getElementById("editOrderItemsContainer"),
 
+    filterRecordDate: document.getElementById("filterRecordDate"),
     filterRecordGrade: document.getElementById("filterRecordGrade"),
     filterRecordClass: document.getElementById("filterRecordClass"),
+    filterRecordCategory: document.getElementById("filterRecordCategory"),
+    filterRecordKeyword: document.getElementById("filterRecordKeyword"),
+    btnResetRecordFilters: document.getElementById("btnResetRecordFilters"),
+    recordViewTabs: document.querySelectorAll(".view-tab"),
+    recordsDetailWrap: document.getElementById("recordsDetailWrap"),
+    recordsGroupedView: document.getElementById("recordsGroupedView"),
     recordsStats: document.getElementById("recordsStats"),
     recordsTbody: document.getElementById("recordsTbody"),
     btnPrintRecords: document.getElementById("btnPrintRecords"),
@@ -144,6 +152,7 @@
     els.orderCategory.innerHTML = "";
     window.MENU_CATEGORIES.forEach((cat) => {
       els.orderCategory.appendChild(new Option(cat.name, cat.id));
+      els.filterRecordCategory.appendChild(new Option(cat.name, cat.name));
     });
   }
 
@@ -489,9 +498,11 @@
     const totalCups = items.reduce((s, i) => s + i.qty, 0);
     const totalAmount = items.reduce((s, i) => s + i.unitPrice * i.qty, 0);
 
+    const now = new Date();
     const orderRecord = {
-      id: `ORD-${Date.now()}`,
-      createdAt: new Date().toLocaleString("zh-TW", { hour12: false }),
+      id: `ORD-${now.getTime()}`,
+      orderDate: getLocalDateString(now),
+      createdAt: now.toLocaleString("zh-TW", { hour12: false }),
       student,
       items,
       totalCups,
@@ -512,25 +523,84 @@
     els.recordCountBadge.textContent = String(state.orders.length);
   }
 
+  function getLocalDateString(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const d = String(dateObj.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function getOrderDate(order) {
+    if (order.orderDate) return order.orderDate;
+    const ms = Number(String(order.id || "").replace("ORD-", ""));
+    if (!Number.isNaN(ms) && ms > 0) {
+      return getLocalDateString(new Date(ms));
+    }
+    return "";
+  }
+
   function getFilteredOrders() {
+    const d = els.filterRecordDate.value;
     const g = els.filterRecordGrade.value;
     const c = els.filterRecordClass.value;
+    const cat = els.filterRecordCategory.value;
+    const kw = els.filterRecordKeyword.value.trim().toLowerCase();
+
     return state.orders.filter((o) => {
+      if (d && getOrderDate(o) !== d) return false;
       if (g !== "all" && o.student.grade !== g) return false;
       if (c !== "all" && o.student.cls !== c) return false;
+      if (cat !== "all" && !o.items.some((i) => i.catName === cat)) return false;
+      if (kw) {
+        const hay = [
+          o.student.name,
+          o.student.grade,
+          o.student.cls,
+          `${o.student.seat}號`,
+          String(o.student.seat),
+          ...o.items.map((i) => `${i.drinkName} ${i.catName || ""} ${i.topping || ""}`)
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
       return true;
     });
   }
 
   function renderRecordsModal() {
     const list = getFilteredOrders();
+    const selectedCat = els.filterRecordCategory.value;
     const sumCups = list.reduce((s, o) => s + o.totalCups, 0);
     const sumMoney = list.reduce((s, o) => s + o.totalAmount, 0);
-    els.recordsStats.textContent = `篩選結果：共 ${list.length} 筆訂單 ｜ 總計 ${sumCups} 杯 ｜ 總金額 $${sumMoney}`;
 
+    const filterLabels = [
+      els.filterRecordDate.value || "全部日期",
+      els.filterRecordGrade.value === "all" ? "全部年級" : els.filterRecordGrade.value,
+      els.filterRecordClass.value === "all" ? "全部班級" : els.filterRecordClass.value,
+      selectedCat === "all" ? "全部分類" : selectedCat
+    ];
+    if (els.filterRecordKeyword.value.trim()) {
+      filterLabels.push(`關鍵字:${els.filterRecordKeyword.value.trim()}`);
+    }
+
+    els.recordsStats.textContent = `篩選條件 [${filterLabels.join(" / ")}]：共 ${list.length} 筆訂單 ｜ 總計 ${sumCups} 杯 ｜ 總金額 $${sumMoney}`;
+
+    if (state.recordViewMode === "detail") {
+      els.recordsDetailWrap.hidden = false;
+      els.recordsGroupedView.hidden = true;
+      renderDetailTable(list);
+    } else {
+      els.recordsDetailWrap.hidden = true;
+      els.recordsGroupedView.hidden = false;
+      renderGroupedRecords(list, selectedCat);
+    }
+  }
+
+  function renderDetailTable(list) {
     if (list.length === 0) {
       els.recordsTbody.innerHTML =
-        '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px;">目前尚無訂購紀錄</td></tr>';
+        '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px;">目前尚無符合條件的訂購紀錄</td></tr>';
       return;
     }
 
@@ -561,6 +631,138 @@
         `;
       })
       .join("");
+  }
+
+  function renderGroupedRecords(list, selectedCat) {
+    if (list.length === 0) {
+      els.recordsGroupedView.innerHTML =
+        '<p class="empty-hint" style="padding:24px;">目前尚無符合條件的訂購紀錄</p>';
+      return;
+    }
+
+    if (state.recordViewMode === "by-class") {
+      const map = new Map();
+      list.forEach((o) => {
+        const key = `${o.student.grade} ${o.student.cls}`;
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(o);
+      });
+
+      els.recordsGroupedView.innerHTML = Array.from(map.entries())
+        .map(([clsKey, orders]) => {
+          const cups = orders.reduce((s, o) => s + o.totalCups, 0);
+          const money = orders.reduce((s, o) => s + o.totalAmount, 0);
+          const rows = orders
+            .sort((a, b) => a.student.seat - b.student.seat)
+            .map((o) => {
+              const drinks = o.items
+                .map((i) => `${i.drinkName}(${i.size}/${i.sweetness}/${i.ice}${i.topping ? `+${i.topping}` : ""})×${i.qty}`)
+                .join("、");
+              return `<tr><td>${o.student.seat}號</td><td><strong>${escapeHtml(o.student.name)}</strong></td><td>${escapeHtml(drinks)}</td><td>${o.totalCups}</td><td>$${o.totalAmount}</td></tr>`;
+            })
+            .join("");
+
+          return `
+            <div class="group-card">
+              <div class="group-card-header">
+                <h4>🏫 ${escapeHtml(clsKey)}</h4>
+                <span class="group-card-meta">${orders.length} 筆 ｜ ${cups} 杯 ｜ $${money}</span>
+              </div>
+              <table class="records-table">
+                <thead><tr><th>座號</th><th>姓名</th><th>飲品明細</th><th>杯數</th><th>金額</th></tr></thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+          `;
+        })
+        .join("");
+      return;
+    }
+
+    if (state.recordViewMode === "by-drink") {
+      const catMap = new Map();
+      list.forEach((o) => {
+        o.items.forEach((i) => {
+          if (selectedCat !== "all" && i.catName !== selectedCat) return;
+          const catKey = i.catName || "其他";
+          if (!catMap.has(catKey)) catMap.set(catKey, new Map());
+          const itemMap = catMap.get(catKey);
+          const itemKey = `${i.drinkName}|${i.size}|${i.sweetness}|${i.ice}|${i.topping || ""}|${i.unitPrice}`;
+          if (!itemMap.has(itemKey)) {
+            itemMap.set(itemKey, { ...i, totalQty: 0, totalPrice: 0 });
+          }
+          const agg = itemMap.get(itemKey);
+          agg.totalQty += i.qty;
+          agg.totalPrice += i.unitPrice * i.qty;
+        });
+      });
+
+      els.recordsGroupedView.innerHTML = Array.from(catMap.entries())
+        .map(([catName, itemMap]) => {
+          const items = Array.from(itemMap.values());
+          const cups = items.reduce((s, x) => s + x.totalQty, 0);
+          const money = items.reduce((s, x) => s + x.totalPrice, 0);
+          const rows = items
+            .map(
+              (x) =>
+                `<tr><td><strong>${escapeHtml(x.drinkName)}</strong></td><td>${escapeHtml(x.size)}</td><td>${escapeHtml(x.sweetness)} / ${escapeHtml(x.ice)}</td><td>${escapeHtml(x.topping || "無")}</td><td><strong>${x.totalQty}</strong></td><td>$${x.totalPrice}</td></tr>`
+            )
+            .join("");
+
+          return `
+            <div class="group-card">
+              <div class="group-card-header">
+                <h4>🍹 ${escapeHtml(catName)}</h4>
+                <span class="group-card-meta">${cups} 杯 ｜ $${money}</span>
+              </div>
+              <table class="records-table">
+                <thead><tr><th>飲料名稱</th><th>規格</th><th>甜度/冰量</th><th>加料</th><th>總杯數</th><th>小計</th></tr></thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+          `;
+        })
+        .join("");
+      return;
+    }
+
+    if (state.recordViewMode === "by-date") {
+      const dateMap = new Map();
+      list.forEach((o) => {
+        const dKey = getOrderDate(o) || "未標記日期";
+        if (!dateMap.has(dKey)) dateMap.set(dKey, []);
+        dateMap.get(dKey).push(o);
+      });
+
+      els.recordsGroupedView.innerHTML = Array.from(dateMap.entries())
+        .sort((a, b) => b[0].localeCompare(a[0]))
+        .map(([dKey, orders]) => {
+          const cups = orders.reduce((s, o) => s + o.totalCups, 0);
+          const money = orders.reduce((s, o) => s + o.totalAmount, 0);
+          const rows = orders
+            .map((o) => {
+              const drinks = o.items
+                .map((i) => `${i.drinkName}(${i.size}/${i.sweetness}/${i.ice}${i.topping ? `+${i.topping}` : ""})×${i.qty}`)
+                .join("、");
+              return `<tr><td>${escapeHtml(o.student.grade)} ${escapeHtml(o.student.cls)} ${o.student.seat}號</td><td><strong>${escapeHtml(o.student.name)}</strong></td><td>${escapeHtml(drinks)}</td><td>${o.totalCups}</td><td>$${o.totalAmount}</td></tr>`;
+            })
+            .join("");
+
+          return `
+            <div class="group-card">
+              <div class="group-card-header">
+                <h4>📅 ${escapeHtml(dKey)}</h4>
+                <span class="group-card-meta">${orders.length} 筆 ｜ ${cups} 杯 ｜ $${money}</span>
+              </div>
+              <table class="records-table">
+                <thead><tr><th>班級座號</th><th>姓名</th><th>飲品明細</th><th>杯數</th><th>金額</th></tr></thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+          `;
+        })
+        .join("");
+    }
   }
 
   function exportOrdersCsv() {
@@ -723,8 +925,30 @@
       });
     });
 
+    els.filterRecordDate.addEventListener("change", renderRecordsModal);
     els.filterRecordGrade.addEventListener("change", renderRecordsModal);
     els.filterRecordClass.addEventListener("change", renderRecordsModal);
+    els.filterRecordCategory.addEventListener("change", renderRecordsModal);
+    els.filterRecordKeyword.addEventListener("input", renderRecordsModal);
+
+    els.btnResetRecordFilters.addEventListener("click", () => {
+      els.filterRecordDate.value = "";
+      els.filterRecordGrade.value = "all";
+      els.filterRecordClass.value = "all";
+      els.filterRecordCategory.value = "all";
+      els.filterRecordKeyword.value = "";
+      renderRecordsModal();
+    });
+
+    els.recordViewTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        state.recordViewMode = tab.dataset.view;
+        els.recordViewTabs.forEach((t) =>
+          t.classList.toggle("active", t.dataset.view === state.recordViewMode)
+        );
+        renderRecordsModal();
+      });
+    });
     els.btnExportCsv.addEventListener("click", exportOrdersCsv);
     els.btnCopySummary.addEventListener("click", copySummaryText);
     els.btnExportJsonBackup.addEventListener("click", exportOrdersJson);

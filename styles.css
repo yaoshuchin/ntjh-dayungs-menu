@@ -1420,3 +1420,97 @@ body {
   font-size: 0.82rem;
   font-family: inherit;
 }
+
+/* Enhanced Records Filters & Grouped View */
+.inline-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.inline-filter input[type="date"],
+.filter-keyword {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font-family: inherit;
+  font-size: 0.84rem;
+  background: #fff;
+  color: var(--text);
+}
+
+.filter-keyword {
+  min-width: 190px;
+}
+
+.records-view-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.view-tab {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+
+.view-tab:hover {
+  border-color: var(--school);
+}
+
+.view-tab.active {
+  background: var(--school);
+  color: #fff;
+  border-color: var(--school);
+}
+
+.grouped-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.group-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+  break-inside: avoid;
+}
+
+.group-card-header {
+  background: var(--surface-soft);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.group-card-header h4 {
+  margin: 0;
+  font-size: 0.96rem;
+  color: var(--school);
+}
+
+.group-card-meta {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--accent-dark);
+}

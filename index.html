@@ -385,15 +385,24 @@
       <div class="modal-body">
         <div class="records-toolbar no-print">
           <div class="records-filters">
-            <select id="filterRecordGrade">
+            <label class="inline-filter">
+              <span>日期</span>
+              <input type="date" id="filterRecordDate" aria-label="篩選日期" />
+            </label>
+            <select id="filterRecordGrade" aria-label="篩選年級">
               <option value="all">全部年級</option>
               <option value="七年級">七年級</option>
               <option value="八年級">八年級</option>
               <option value="九年級">九年級</option>
             </select>
-            <select id="filterRecordClass">
+            <select id="filterRecordClass" aria-label="篩選班級">
               <option value="all">全部班級</option>
             </select>
+            <select id="filterRecordCategory" aria-label="篩選飲料分類">
+              <option value="all">全部飲料分類</option>
+            </select>
+            <input type="search" id="filterRecordKeyword" class="filter-keyword" placeholder="搜尋姓名、座號或飲料..." />
+            <button type="button" id="btnResetRecordFilters" class="btn btn-outline-dark btn-sm">重設篩選</button>
           </div>
           <div class="records-actions">
             <button type="button" id="btnPrintRecords" class="btn btn-outline btn-sm">🖨️ 列印統計表</button>
@@ -403,12 +412,18 @@
             <button type="button" id="btnClearAllRecords" class="btn btn-danger btn-sm">清除全部紀錄</button>
           </div>
         </div>
+        <div class="records-view-tabs no-print" id="recordViewTabs" role="tablist" aria-label="結果分類檢視模式">
+          <button type="button" class="view-tab active" data-view="detail">📋 依學生明細</button>
+          <button type="button" class="view-tab" data-view="by-class">🏫 依班級分類</button>
+          <button type="button" class="view-tab" data-view="by-drink">🍹 依飲料種類分類</button>
+          <button type="button" class="view-tab" data-view="by-date">📅 依日期分類</button>
+        </div>
         <div id="recordsStats" class="records-stats"></div>
-        <div class="table-wrap">
+        <div class="table-wrap" id="recordsDetailWrap">
           <table class="records-table" id="recordsTable">
             <thead>
               <tr>
-                <th>時間</th>
+                <th>日期時間</th>
                 <th>年級班級座號</th>
                 <th>學生姓名</th>
                 <th>飲料明細</th>
@@ -420,6 +435,7 @@
             <tbody id="recordsTbody"></tbody>
           </table>
         </div>
+        <div id="recordsGroupedView" class="grouped-view" hidden></div>
       </div>
     </div>
   </div>
