@@ -100,6 +100,7 @@
     recordsTbody: document.getElementById("recordsTbody"),
     btnPrintRecords: document.getElementById("btnPrintRecords"),
     btnCopySummary: document.getElementById("btnCopySummary"),
+    btnExportExcel: document.getElementById("btnExportExcel"),
     btnExportCsv: document.getElementById("btnExportCsv"),
     btnExportJsonFromModal: document.getElementById("btnExportJsonFromModal"),
     btnClearAllRecords: document.getElementById("btnClearAllRecords"),
@@ -597,6 +598,15 @@
     }
   }
 
+  function renderStudentRowActions(orderId) {
+    return `
+      <div class="row-actions">
+        <button type="button" class="btn-edit" data-edit-order="${orderId}" title="修正此筆學生資料">✏️ 修正</button>
+        <button type="button" class="btn-del-text" data-del-order="${orderId}" title="刪除此筆學生資料">🗑️ 刪除</button>
+      </div>
+    `;
+  }
+
   function renderDetailTable(list) {
     if (list.length === 0) {
       els.recordsTbody.innerHTML =
@@ -621,12 +631,7 @@
             <td>${itemsText}</td>
             <td>${o.totalCups}</td>
             <td><strong>$${o.totalAmount}</strong></td>
-            <td class="no-print">
-              <div class="row-actions">
-                <button type="button" class="btn-edit" data-edit-order="${o.id}" title="修正此筆">✏️ 修正</button>
-                <button type="button" class="btn-remove" data-del-order="${o.id}" title="刪除此筆">✕</button>
-              </div>
-            </td>
+            <td class="no-print">${renderStudentRowActions(o.id)}</td>
           </tr>
         `;
       })
@@ -658,7 +663,7 @@
               const drinks = o.items
                 .map((i) => `${i.drinkName}(${i.size}/${i.sweetness}/${i.ice}${i.topping ? `+${i.topping}` : ""})×${i.qty}`)
                 .join("、");
-              return `<tr><td>${o.student.seat}號</td><td><strong>${escapeHtml(o.student.name)}</strong></td><td>${escapeHtml(drinks)}</td><td>${o.totalCups}</td><td>$${o.totalAmount}</td></tr>`;
+              return `<tr><td>${o.student.seat}號</td><td><strong>${escapeHtml(o.student.name)}</strong></td><td>${escapeHtml(drinks)}</td><td>${o.totalCups}</td><td>$${o.totalAmount}</td><td class="no-print">${renderStudentRowActions(o.id)}</td></tr>`;
             })
             .join("");
 
@@ -669,7 +674,7 @@
                 <span class="group-card-meta">${orders.length} 筆 ｜ ${cups} 杯 ｜ $${money}</span>
               </div>
               <table class="records-table">
-                <thead><tr><th>座號</th><th>姓名</th><th>飲品明細</th><th>杯數</th><th>金額</th></tr></thead>
+                <thead><tr><th>座號</th><th>姓名</th><th>飲品明細</th><th>杯數</th><th>金額</th><th class="no-print">個別操作</th></tr></thead>
                 <tbody>${rows}</tbody>
               </table>
             </div>
@@ -744,7 +749,7 @@
               const drinks = o.items
                 .map((i) => `${i.drinkName}(${i.size}/${i.sweetness}/${i.ice}${i.topping ? `+${i.topping}` : ""})×${i.qty}`)
                 .join("、");
-              return `<tr><td>${escapeHtml(o.student.grade)} ${escapeHtml(o.student.cls)} ${o.student.seat}號</td><td><strong>${escapeHtml(o.student.name)}</strong></td><td>${escapeHtml(drinks)}</td><td>${o.totalCups}</td><td>$${o.totalAmount}</td></tr>`;
+              return `<tr><td>${escapeHtml(o.student.grade)} ${escapeHtml(o.student.cls)} ${o.student.seat}號</td><td><strong>${escapeHtml(o.student.name)}</strong></td><td>${escapeHtml(drinks)}</td><td>${o.totalCups}</td><td>$${o.totalAmount}</td><td class="no-print">${renderStudentRowActions(o.id)}</td></tr>`;
             })
             .join("");
 
@@ -755,7 +760,7 @@
                 <span class="group-card-meta">${orders.length} 筆 ｜ ${cups} 杯 ｜ $${money}</span>
               </div>
               <table class="records-table">
-                <thead><tr><th>班級座號</th><th>姓名</th><th>飲品明細</th><th>杯數</th><th>金額</th></tr></thead>
+                <thead><tr><th>班級座號</th><th>姓名</th><th>飲品明細</th><th>杯數</th><th>金額</th><th class="no-print">個別操作</th></tr></thead>
                 <tbody>${rows}</tbody>
               </table>
             </div>
@@ -763,6 +768,77 @@
         })
         .join("");
     }
+  }
+
+  function exportOrdersExcel() {
+    const list = getFilteredOrders();
+    if (list.length === 0) {
+      showToast("沒有可下載的訂購資料");
+      return;
+    }
+
+    const totalCups = list.reduce((s, o) => s + o.totalCups, 0);
+    const totalMoney = list.reduce((s, o) => s + o.totalAmount, 0);
+
+    const rowsHtml = list
+      .flatMap((o) =>
+        o.items.map(
+          (i) => `
+          <tr>
+            <td>${escapeHtml(o.createdAt)}</td>
+            <td>南投國中</td>
+            <td>${escapeHtml(o.student.grade)}</td>
+            <td>${escapeHtml(o.student.cls)}</td>
+            <td>${o.student.seat}</td>
+            <td>${escapeHtml(o.student.name)}</td>
+            <td>${escapeHtml(i.catName || "")}</td>
+            <td>${escapeHtml(i.drinkName)}</td>
+            <td>${escapeHtml(i.size)}</td>
+            <td>${escapeHtml(i.sweetness)}</td>
+            <td>${escapeHtml(i.ice)}</td>
+            <td>${escapeHtml(i.topping || "無")}</td>
+            <td>${i.qty}</td>
+            <td>${i.unitPrice}</td>
+            <td>${i.unitPrice * i.qty}</td>
+          </tr>`
+        )
+      )
+      .join("");
+
+    const html = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+      <head><meta charset="UTF-8" /></head>
+      <body>
+        <table border="1">
+          <thead>
+            <tr style="background:#224d36;color:#ffffff;font-weight:bold;">
+              <th>訂單時間</th><th>學校</th><th>年級</th><th>班級</th><th>座號</th><th>學生姓名</th>
+              <th>飲料分類</th><th>飲料種類</th><th>規格</th><th>甜度</th><th>冰量</th><th>加料</th>
+              <th>數量</th><th>單價</th><th>小計</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+            <tr style="background:#f6f4ee;font-weight:bold;">
+              <td colspan="12">總計（共 ${list.length} 筆訂單）</td>
+              <td>${totalCups}</td>
+              <td></td>
+              <td>${totalMoney}</td>
+            </tr>
+          </tbody>
+        </table>
+      </body>
+      </html>
+    `;
+
+    const blob = new Blob(["\uFEFF" + html], { type: "application/vnd.ms-excel;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `南投國中_大苑子訂購試算表_${new Date().toISOString().slice(0, 10)}.xls`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("已下載 Excel 試算表 (.xls)");
   }
 
   function exportOrdersCsv() {
@@ -949,6 +1025,7 @@
         renderRecordsModal();
       });
     });
+    els.btnExportExcel.addEventListener("click", exportOrdersExcel);
     els.btnExportCsv.addEventListener("click", exportOrdersCsv);
     els.btnCopySummary.addEventListener("click", copySummaryText);
     els.btnExportJsonBackup.addEventListener("click", exportOrdersJson);
@@ -1049,12 +1126,12 @@
       });
     });
 
-    els.recordsTbody.addEventListener("click", (e) => {
+    els.recordsModal.addEventListener("click", (e) => {
       const delBtn = e.target.closest("[data-del-order]");
       if (delBtn) {
         const id = delBtn.dataset.delOrder;
         requireAdmin(() => {
-          if (confirm("確定要刪除此筆訂購紀錄嗎？")) {
+          if (confirm("確定要刪除此筆學生訂購紀錄嗎？")) {
             state.orders = state.orders.filter((o) => o.id !== id);
             saveOrders();
             renderRecordsModal();
