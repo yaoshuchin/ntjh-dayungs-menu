@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>大苑子價目表 × 南投國中線上訂購</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-block">
+        <div class="brand-logo" aria-hidden="true">大</div>
+        <div>
+          <div class="brand-title-row">
+            <h1>大苑子 DaYungs 價目表</h1>
+            <span class="badge badge-school">南投國中學生訂購專區</span>
+            <span class="badge badge-region">中部價目表</span>
+          </div>
+          <p class="brand-sub">
+            使用期限：2026/12/02 ~ 2027/01/24 ｜ 官方 LINE@：@079zojxf ｜ 視覺化分類查詢・即時熱量糖量標示
+          </p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btnPrintMenu" class="btn btn-outline">
+          🖨️ 列印價目表
+        </button>
+        <button type="button" id="btnShowOriginal" class="btn btn-outline">
+          查看原圖價目表
+        </button>
+        <button type="button" id="btnOpenRecords" class="btn btn-secondary">
+          訂購紀錄 (<span id="recordCountBadge">0</span>)
+        </button>
+      </div>
+    </div>
+
+    <!-- 主分頁導覽列 -->
+    <nav class="main-nav" aria-label="功能分頁">
+      <div class="main-nav-inner">
+        <button type="button" class="nav-tab active" data-page="order-page">
+          🍹 價目表與線上訂購
+        </button>
+        <button type="button" class="nav-tab" data-page="share-page">
+          📱 二維碼 / 縮網址 / 備用
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- 分頁 1：價目表與線上訂購 -->
+  <main id="order-page" class="main-layout page-view">
+    <!-- 左側：視覺化價目表與分類查詢 -->
+    <section class="menu-section" aria-label="大苑子視覺化價目表">
+      <div class="toolbar-card">
+        <div class="search-row">
+          <div class="search-input-wrap">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input
+              type="search"
+              id="searchInput"
+              placeholder="搜尋飲料或標籤（如：柳丁、鮮奶、蜂蜜、無糖）"
+              autocomplete="off"
+            />
+            <button type="button" id="btnClearSearch" class="btn-clear" hidden>清除</button>
+          </div>
+          <div class="quick-filters" role="group" aria-label="特色篩選">
+            <button type="button" class="filter-chip" data-filter="recommended">💎 店長推薦</button>
+            <button type="button" class="filter-chip" data-filter="caffeine-free">🌿 無咖啡因</button>
+            <button type="button" class="filter-chip" data-filter="new">🆕 新品 NEW</button>
+            <button type="button" class="filter-chip" data-filter="hot-ok">🔥 冷熱皆宜</button>
+          </div>
+        </div>
+
+        <nav class="category-tabs" id="categoryTabs" aria-label="飲品分類">
+          <!-- 由 JS 動態產生 -->
+        </nav>
+
+        <div class="legend-bar">
+          <span class="legend-title">圖例說明：</span>
+          <span><i class="dot dot-low"></i> 咖啡因100mg以下</span>
+          <span><i class="dot dot-medium"></i> 200mg</span>
+          <span><i class="dot dot-high"></i> 200-300mg以上</span>
+          <span><i class="dot dot-none"></i> 無咖啡因</span>
+          <span class="legend-sep">|</span>
+          <span>💎 店長推薦</span>
+          <span>🍯 100%蜂蜜</span>
+          <span>🔒 甜度固定</span>
+        </div>
+      </div>
+
+      <div class="result-summary" id="resultSummary"></div>
+      <div id="menuContainer" class="menu-container">
+        <!-- 由 JS 動態產生分類與飲品卡片 -->
+      </div>
+    </section>
+
+    <!-- 右側：南投國中學生線上訂購表單 -->
+    <aside class="order-section" id="orderPanel" aria-label="南投國中學生線上訂購">
+      <div class="order-card">
+        <div class="order-card-header">
+          <div>
+            <h2>南投國中線上訂購單</h2>
+            <p>填寫學生資料與飲品明細，可從左側點選「點選」帶入</p>
+          </div>
+          <span class="school-crest">NTJH</span>
+        </div>
+
+        <form id="orderForm" class="order-form" novalidate>
+          <!-- 學生基本資料 -->
+          <fieldset class="form-group-box">
+            <legend>學生資料（南投國中）</legend>
+            <div class="form-grid-2">
+              <label class="field">
+                <span>學生姓名 <em class="req">*</em></span>
+                <input type="text" id="studentName" placeholder="請輸入姓名" required maxlength="20" />
+              </label>
+              <label class="field">
+                <span>年級 <em class="req">*</em></span>
+                <select id="studentGrade" required>
+                  <option value="">請選擇</option>
+                  <option value="七年級">七年級</option>
+                  <option value="八年級">八年級</option>
+                  <option value="九年級">九年級</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="form-grid-2">
+              <label class="field">
+                <span>班級 <em class="req">*</em></span>
+                <select id="studentClass" required>
+                  <option value="">請選擇班級</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>座號 <em class="req">*</em></span>
+                <input type="number" id="studentSeat" min="1" max="50" placeholder="1 ~ 45" required />
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- 飲料種類與數量 -->
+          <fieldset class="form-group-box">
+            <legend>選擇飲料與數量</legend>
+            <label class="field">
+              <span>飲料分類</span>
+              <select id="orderCategory">
+                <!-- 由 JS 動態產生 -->
+              </select>
+            </label>
+
+            <label class="field">
+              <span>飲料種類 <em class="req">*</em></span>
+              <select id="orderDrink" required>
+                <!-- 由 JS 動態產生 -->
+              </select>
+            </label>
+
+            <div class="form-grid-2">
+              <label class="field">
+                <span>容量 / 規格</span>
+                <select id="orderSize"></select>
+              </label>
+
+              <div class="field">
+                <span>數量 <em class="req">*</em></span>
+                <div class="qty-control">
+                  <button type="button" id="btnQtyMinus" aria-label="減少數量">−</button>
+                  <input type="number" id="orderQty" value="1" min="1" max="99" required />
+                  <button type="button" id="btnQtyPlus" aria-label="增加數量">＋</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-grid-2" id="customOptionsRow">
+              <label class="field">
+                <span>甜度</span>
+                <select id="orderSweetness">
+                  <option value="7分糖">7分糖 (建議)</option>
+                  <option value="5分糖">5分糖</option>
+                  <option value="3分糖">3分糖</option>
+                  <option value="無糖">無糖</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>冰量 / 溫度</span>
+                <select id="orderIce">
+                  <option value="少冰">少冰</option>
+                  <option value="多冰">多冰</option>
+                  <option value="去冰">去冰</option>
+                  <option value="熱飲">熱飲 (限冷熱皆宜)</option>
+                </select>
+              </label>
+            </div>
+
+            <label class="field">
+              <span>加料選擇（選填）</span>
+              <select id="orderTopping">
+                <option value="">不加料</option>
+              </select>
+            </label>
+
+            <div class="selected-preview" id="selectedPreview">
+              <!-- 即時顯示目前選擇飲料的單價、糖量、熱量、小計 -->
+            </div>
+
+            <div class="form-actions-row">
+              <button type="button" id="btnAddToCart" class="btn btn-primary btn-block">
+                ＋ 加入暫存明細
+              </button>
+            </div>
+          </fieldset>
+        </form>
+
+        <!-- 暫存明細（購物車） -->
+        <div class="cart-box">
+          <div class="cart-header">
+            <h3>本次訂購明細 (<span id="cartCount">0</span> 杯)</h3>
+            <button type="button" id="btnClearCart" class="btn-text" hidden>清空</button>
+          </div>
+          <div id="cartList" class="cart-list">
+            <p class="empty-hint">尚未加入明細；可直接選擇飲料後按「確認送出訂購單」。</p>
+          </div>
+          <div class="cart-footer">
+            <div class="cart-total">
+              <span>合計金額</span>
+              <strong id="cartTotal">$0</strong>
+            </div>
+            <button type="button" id="btnSubmitOrder" class="btn btn-accent btn-block">
+              確認送出訂購單
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 分頁 2：二維碼 / 縮網址 / 備用 -->
+  <section id="share-page" class="share-page page-view" hidden aria-label="二維碼、縮網址與備用">
+    <div class="share-grid">
+      <!-- QR Code 二維碼卡片 -->
+      <article class="share-card">
+        <div class="share-card-header">
+          <h2>📱 訂購網站二維碼 (QR Code)</h2>
+          <p>提供南投國中同學掃描手機快速進入點餐</p>
+        </div>
+        <div class="share-card-body qr-body">
+          <div class="qr-poster" id="qrPoster">
+            <div class="qr-poster-badge">南投國中 × 大苑子</div>
+            <img id="qrCodeImg" src="" alt="訂購網站 QR Code" width="240" height="240" />
+            <p class="qr-poster-url" id="qrDisplayUrl"></p>
+            <p class="qr-poster-note">掃描即可查看價目表並線上填寫班級座號訂購</p>
+          </div>
+
+          <div class="qr-controls">
+            <label class="field">
+              <span>目標網址（可自訂或使用目前網址）</span>
+              <div class="input-action-row">
+                <input type="url" id="shareTargetUrl" placeholder="https://..." />
+                <button type="button" id="btnUpdateQr" class="btn btn-primary btn-sm">更新</button>
+              </div>
+            </label>
+            <div class="qr-btn-group">
+              <button type="button" id="btnCopyUrl" class="btn btn-outline-dark btn-sm">複製網址</button>
+              <button type="button" id="btnDownloadQr" class="btn btn-primary btn-sm">下載 QR Code</button>
+              <button type="button" id="btnPrintQr" class="btn btn-accent btn-sm">🖨️ 列印海報</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 縮網址與備用方案卡片 -->
+      <div class="share-side-col">
+        <article class="share-card">
+          <div class="share-card-header">
+            <h2>🔗 縮網址產生與分享</h2>
+            <p>方便於班級群組、聯絡簿或公告張貼</p>
+          </div>
+          <div class="share-card-body">
+            <label class="field">
+              <span>短網址（Short URL）</span>
+              <div class="input-action-row">
+                <input type="text" id="shortUrlInput" readonly placeholder="點擊右側按鈕產生縮網址" />
+                <button type="button" id="btnCopyShortUrl" class="btn btn-outline-dark btn-sm">複製</button>
+              </div>
+            </label>
+            <div class="short-url-actions">
+              <button type="button" id="btnGenerateShortUrl" class="btn btn-primary btn-sm">
+                ⚡ 自動產生縮網址 (is.gd)
+              </button>
+              <span id="shortUrlStatus" class="status-hint"></span>
+            </div>
+          </div>
+        </article>
+
+        <article class="share-card">
+          <div class="share-card-header">
+            <h2>🛡️ 備用網址與資料保存</h2>
+            <p>主站異常或離線環境時的備用連結與資料備份</p>
+          </div>
+          <div class="share-card-body backup-body">
+            <div class="backup-link-item">
+              <div>
+                <strong>備用連結 1（GitHub Pages 主站）</strong>
+                <div class="backup-url-text" id="backupPrimaryUrl">https://yaoshuchin.github.io/ntjh-dayungs-menu/</div>
+              </div>
+              <a id="backupPrimaryLink" href="https://yaoshuchin.github.io/ntjh-dayungs-menu/" target="_blank" rel="noopener" class="btn btn-outline-dark btn-sm">開啟</a>
+            </div>
+
+            <div class="backup-link-item">
+              <div>
+                <strong>備用連結 2（GitHub 原始碼倉庫）</strong>
+                <div class="backup-url-text">https://github.com/yaoshuchin/ntjh-dayungs-menu</div>
+              </div>
+              <a href="https://github.com/yaoshuchin/ntjh-dayungs-menu" target="_blank" rel="noopener" class="btn btn-outline-dark btn-sm">開啟</a>
+            </div>
+
+            <div class="backup-data-box">
+              <strong>💾 訂購資料本機保存與還原（JSON 備份）</strong>
+              <p>所有訂購紀錄預設保存於瀏覽器本機，建議定期匯出 JSON 備份檔以防資料遺失。</p>
+              <div class="qr-btn-group">
+                <button type="button" id="btnExportJsonBackup" class="btn btn-primary btn-sm">匯出資料備份 (JSON)</button>
+                <label class="btn btn-outline-dark btn-sm file-btn">
+                  匯入還原備份
+                  <input type="file" id="importJsonInput" accept=".json,application/json" hidden />
+                </label>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 原圖價目表 Modal -->
+  <div class="modal" id="originalModal" hidden role="dialog" aria-modal="true" aria-labelledby="originalModalTitle">
+    <div class="modal-backdrop" data-close-modal="originalModal"></div>
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <h3 id="originalModalTitle">大苑子官方價目表原圖（中部）</h3>
+        <button type="button" class="modal-close" data-close-modal="originalModal" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body modal-img-wrap">
+        <img src="1151202大苑子官網價目表_.jpg" alt="大苑子中部官網價目表原圖" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 訂購紀錄 & 匯出 Modal -->
+  <div class="modal" id="recordsModal" hidden role="dialog" aria-modal="true" aria-labelledby="recordsModalTitle">
+    <div class="modal-backdrop" data-close-modal="recordsModal"></div>
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <h3 id="recordsModalTitle">南投國中訂購紀錄與統計</h3>
+        <button type="button" class="modal-close" data-close-modal="recordsModal" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="records-toolbar no-print">
+          <div class="records-filters">
+            <select id="filterRecordGrade">
+              <option value="all">全部年級</option>
+              <option value="七年級">七年級</option>
+              <option value="八年級">八年級</option>
+              <option value="九年級">九年級</option>
+            </select>
+            <select id="filterRecordClass">
+              <option value="all">全部班級</option>
+            </select>
+          </div>
+          <div class="records-actions">
+            <button type="button" id="btnPrintRecords" class="btn btn-outline btn-sm">🖨️ 列印統計表</button>
+            <button type="button" id="btnCopySummary" class="btn btn-outline btn-sm">複製文字統計</button>
+            <button type="button" id="btnExportCsv" class="btn btn-primary btn-sm">匯出 CSV (Excel)</button>
+            <button type="button" id="btnExportJsonFromModal" class="btn btn-outline btn-sm">備份 JSON</button>
+            <button type="button" id="btnClearAllRecords" class="btn btn-danger btn-sm">清除全部紀錄</button>
+          </div>
+        </div>
+        <div id="recordsStats" class="records-stats"></div>
+        <div class="table-wrap">
+          <table class="records-table" id="recordsTable">
+            <thead>
+              <tr>
+                <th>時間</th>
+                <th>年級班級座號</th>
+                <th>學生姓名</th>
+                <th>飲料明細</th>
+                <th>總杯數</th>
+                <th>總金額</th>
+                <th class="no-print">操作</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden></div>
+
+  <script src="menu-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
