@@ -30,7 +30,7 @@
           查看原圖價目表
         </button>
         <button type="button" id="btnOpenRecords" class="btn btn-secondary">
-          訂購紀錄 (<span id="recordCountBadge">0</span>)
+          訂購結果 / 紀錄 (<span id="recordCountBadge">0</span>)
         </button>
       </div>
     </div>
@@ -238,6 +238,47 @@
 
   <!-- 分頁 2：二維碼 / 縮網址 / 備用 -->
   <section id="share-page" class="share-page page-view" hidden aria-label="二維碼、縮網址與備用">
+    <!-- 上方備用區塊 -->
+    <article class="share-card share-top-backup">
+      <div class="share-card-header">
+        <h2>🛡️ 備用網址與快速備援（置頂備用）</h2>
+        <p>若主網址或 QR Code 無法開啟，請直接使用以下任一備用連結</p>
+      </div>
+      <div class="share-card-body top-backup-grid">
+        <div class="backup-link-item">
+          <div>
+            <strong>備用縮網址（TinyURL）</strong>
+            <div class="backup-url-text" id="backupShortUrlText">https://tinyurl.com/26yex3kf</div>
+          </div>
+          <div class="backup-item-actions">
+            <button type="button" id="btnCopyBackupShort" class="btn btn-outline-dark btn-sm">複製</button>
+            <a href="https://tinyurl.com/26yex3kf" target="_blank" rel="noopener" class="btn btn-primary btn-sm">開啟</a>
+          </div>
+        </div>
+
+        <div class="backup-link-item">
+          <div>
+            <strong>備用主站（GitHub Pages）</strong>
+            <div class="backup-url-text" id="backupPrimaryUrl">https://yaoshuchin.github.io/ntjh-dayungs-menu/</div>
+          </div>
+          <div class="backup-item-actions">
+            <button type="button" id="btnCopyBackupPrimary" class="btn btn-outline-dark btn-sm">複製</button>
+            <a id="backupPrimaryLink" href="https://yaoshuchin.github.io/ntjh-dayungs-menu/" target="_blank" rel="noopener" class="btn btn-primary btn-sm">開啟</a>
+          </div>
+        </div>
+
+        <div class="backup-link-item">
+          <div>
+            <strong>備用原始碼（GitHub 倉庫）</strong>
+            <div class="backup-url-text">https://github.com/yaoshuchin/ntjh-dayungs-menu</div>
+          </div>
+          <div class="backup-item-actions">
+            <a href="https://github.com/yaoshuchin/ntjh-dayungs-menu" target="_blank" rel="noopener" class="btn btn-outline-dark btn-sm">開啟</a>
+          </div>
+        </div>
+      </div>
+    </article>
+
     <div class="share-grid">
       <!-- QR Code 二維碼卡片 -->
       <article class="share-card">
@@ -270,62 +311,42 @@
         </div>
       </article>
 
-      <!-- 縮網址與備用方案卡片 -->
+      <!-- 縮網址與資料備份卡片 -->
       <div class="share-side-col">
         <article class="share-card">
           <div class="share-card-header">
-            <h2>🔗 縮網址產生與分享</h2>
+            <h2>🔗 網站縮網址</h2>
             <p>方便於班級群組、聯絡簿或公告張貼</p>
           </div>
           <div class="share-card-body">
             <label class="field">
-              <span>短網址（Short URL）</span>
+              <span>主要縮網址（is.gd）</span>
               <div class="input-action-row">
-                <input type="text" id="shortUrlInput" readonly placeholder="點擊右側按鈕產生縮網址" />
+                <input type="text" id="shortUrlInput" value="https://is.gd/5vNRRy" readonly placeholder="點擊下方按鈕產生縮網址" />
                 <button type="button" id="btnCopyShortUrl" class="btn btn-outline-dark btn-sm">複製</button>
               </div>
             </label>
             <div class="short-url-actions">
               <button type="button" id="btnGenerateShortUrl" class="btn btn-primary btn-sm">
-                ⚡ 自動產生縮網址 (is.gd)
+                ⚡ 重新產生縮網址 (is.gd)
               </button>
-              <span id="shortUrlStatus" class="status-hint"></span>
+              <span id="shortUrlStatus" class="status-hint">預設已綁定線上主站縮網址</span>
             </div>
           </div>
         </article>
 
         <article class="share-card">
           <div class="share-card-header">
-            <h2>🛡️ 備用網址與資料保存</h2>
-            <p>主站異常或離線環境時的備用連結與資料備份</p>
+            <h2>💾 訂購資料本機保存與還原（JSON 備份）</h2>
+            <p>所有訂購紀錄預設保存於瀏覽器本機，建議定期匯出備份</p>
           </div>
           <div class="share-card-body backup-body">
-            <div class="backup-link-item">
-              <div>
-                <strong>備用連結 1（GitHub Pages 主站）</strong>
-                <div class="backup-url-text" id="backupPrimaryUrl">https://yaoshuchin.github.io/ntjh-dayungs-menu/</div>
-              </div>
-              <a id="backupPrimaryLink" href="https://yaoshuchin.github.io/ntjh-dayungs-menu/" target="_blank" rel="noopener" class="btn btn-outline-dark btn-sm">開啟</a>
-            </div>
-
-            <div class="backup-link-item">
-              <div>
-                <strong>備用連結 2（GitHub 原始碼倉庫）</strong>
-                <div class="backup-url-text">https://github.com/yaoshuchin/ntjh-dayungs-menu</div>
-              </div>
-              <a href="https://github.com/yaoshuchin/ntjh-dayungs-menu" target="_blank" rel="noopener" class="btn btn-outline-dark btn-sm">開啟</a>
-            </div>
-
-            <div class="backup-data-box">
-              <strong>💾 訂購資料本機保存與還原（JSON 備份）</strong>
-              <p>所有訂購紀錄預設保存於瀏覽器本機，建議定期匯出 JSON 備份檔以防資料遺失。</p>
-              <div class="qr-btn-group">
-                <button type="button" id="btnExportJsonBackup" class="btn btn-primary btn-sm">匯出資料備份 (JSON)</button>
-                <label class="btn btn-outline-dark btn-sm file-btn">
-                  匯入還原備份
-                  <input type="file" id="importJsonInput" accept=".json,application/json" hidden />
-                </label>
-              </div>
+            <div class="qr-btn-group" style="margin-top:0;">
+              <button type="button" id="btnExportJsonBackup" class="btn btn-primary btn-sm">匯出資料備份 (JSON)</button>
+              <label class="btn btn-outline-dark btn-sm file-btn">
+                匯入還原備份
+                <input type="file" id="importJsonInput" accept=".json,application/json" hidden />
+              </label>
             </div>
           </div>
         </article>
@@ -352,8 +373,14 @@
     <div class="modal-backdrop" data-close-modal="recordsModal"></div>
     <div class="modal-content modal-lg">
       <div class="modal-header">
-        <h3 id="recordsModalTitle">南投國中訂購紀錄與統計</h3>
-        <button type="button" class="modal-close" data-close-modal="recordsModal" aria-label="關閉">✕</button>
+        <div class="records-header-left">
+          <h3 id="recordsModalTitle">南投國中訂購結果與紀錄查詢</h3>
+          <span id="adminStatusBadge" class="admin-badge locked">🔒 僅供檢視（修正／刪除需驗證）</span>
+        </div>
+        <div class="records-header-right no-print">
+          <button type="button" id="btnToggleAdminLock" class="btn btn-outline btn-sm">解鎖管理</button>
+          <button type="button" class="modal-close" data-close-modal="recordsModal" aria-label="關閉">✕</button>
+        </div>
       </div>
       <div class="modal-body">
         <div class="records-toolbar no-print">
@@ -387,13 +414,79 @@
                 <th>飲料明細</th>
                 <th>總杯數</th>
                 <th>總金額</th>
-                <th class="no-print">操作</th>
+                <th class="no-print">管理操作（需驗證）</th>
               </tr>
             </thead>
             <tbody id="recordsTbody"></tbody>
           </table>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- 授權密碼驗證 Modal -->
+  <div class="modal" id="authModal" hidden role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-backdrop" data-close-modal="authModal"></div>
+    <div class="modal-content modal-sm">
+      <div class="modal-header">
+        <h3 id="authModalTitle">管理授權驗證</h3>
+        <button type="button" class="modal-close" data-close-modal="authModal" aria-label="關閉">✕</button>
+      </div>
+      <form id="authForm" class="modal-body auth-body">
+        <p class="auth-desc">刪除或修正訂購資料需要管理權限，請向管理員或承辦人員洽詢密碼。</p>
+        <label class="field">
+          <span>授權密碼</span>
+          <input type="password" id="authPasswordInput" placeholder="請輸入授權密碼" autocomplete="off" required />
+        </label>
+        <p id="authErrorMsg" class="auth-error" hidden>密碼錯誤，請重新輸入。</p>
+        <div class="auth-actions">
+          <button type="button" class="btn btn-outline-dark btn-sm" data-close-modal="authModal">取消</button>
+          <button type="submit" class="btn btn-primary btn-sm">確認驗證</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 修正訂單資料 Modal -->
+  <div class="modal" id="editOrderModal" hidden role="dialog" aria-modal="true" aria-labelledby="editOrderModalTitle">
+    <div class="modal-backdrop" data-close-modal="editOrderModal"></div>
+    <div class="modal-content modal-md">
+      <div class="modal-header">
+        <h3 id="editOrderModalTitle">修正訂購資料</h3>
+        <button type="button" class="modal-close" data-close-modal="editOrderModal" aria-label="關閉">✕</button>
+      </div>
+      <form id="editOrderForm" class="modal-body edit-order-body">
+        <div class="form-grid-2">
+          <label class="field">
+            <span>學生姓名</span>
+            <input type="text" id="editStudentName" required maxlength="20" />
+          </label>
+          <label class="field">
+            <span>年級</span>
+            <select id="editStudentGrade" required>
+              <option value="七年級">七年級</option>
+              <option value="八年級">八年級</option>
+              <option value="九年級">九年級</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-grid-2">
+          <label class="field">
+            <span>班級</span>
+            <select id="editStudentClass" required></select>
+          </label>
+          <label class="field">
+            <span>座號</span>
+            <input type="number" id="editStudentSeat" min="1" max="50" required />
+          </label>
+        </div>
+        <div class="edit-items-header">飲品明細修正</div>
+        <div id="editOrderItemsContainer" class="edit-items-list"></div>
+        <div class="auth-actions">
+          <button type="button" class="btn btn-outline-dark btn-sm" data-close-modal="editOrderModal">取消</button>
+          <button type="submit" class="btn btn-primary btn-sm">儲存修正</button>
+        </div>
+      </form>
     </div>
   </div>
 

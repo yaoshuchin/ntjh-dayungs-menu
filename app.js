@@ -7,7 +7,10 @@
     searchQuery: "",
     activeQuickFilter: null,
     cart: [],
-    orders: loadOrders()
+    orders: loadOrders(),
+    adminUnlocked: false,
+    pendingAdminAction: null,
+    editingOrderId: null
   };
 
   // DOM References
@@ -65,6 +68,23 @@
     shortUrlStatus: document.getElementById("shortUrlStatus"),
     btnExportJsonBackup: document.getElementById("btnExportJsonBackup"),
     importJsonInput: document.getElementById("importJsonInput"),
+    btnCopyBackupShort: document.getElementById("btnCopyBackupShort"),
+    btnCopyBackupPrimary: document.getElementById("btnCopyBackupPrimary"),
+
+    adminStatusBadge: document.getElementById("adminStatusBadge"),
+    btnToggleAdminLock: document.getElementById("btnToggleAdminLock"),
+    authModal: document.getElementById("authModal"),
+    authForm: document.getElementById("authForm"),
+    authPasswordInput: document.getElementById("authPasswordInput"),
+    authErrorMsg: document.getElementById("authErrorMsg"),
+
+    editOrderModal: document.getElementById("editOrderModal"),
+    editOrderForm: document.getElementById("editOrderForm"),
+    editStudentName: document.getElementById("editStudentName"),
+    editStudentGrade: document.getElementById("editStudentGrade"),
+    editStudentClass: document.getElementById("editStudentClass"),
+    editStudentSeat: document.getElementById("editStudentSeat"),
+    editOrderItemsContainer: document.getElementById("editOrderItemsContainer"),
 
     filterRecordGrade: document.getElementById("filterRecordGrade"),
     filterRecordClass: document.getElementById("filterRecordClass"),
@@ -108,10 +128,9 @@
   function populateClassSelects() {
     for (let i = 1; i <= CLASS_COUNT; i++) {
       const label = `${i}班`;
-      const opt1 = new Option(label, label);
-      const opt2 = new Option(label, label);
-      els.studentClass.appendChild(opt1);
-      els.filterRecordClass.appendChild(opt2);
+      els.studentClass.appendChild(new Option(label, label));
+      els.filterRecordClass.appendChild(new Option(label, label));
+      els.editStudentClass.appendChild(new Option(label, label));
     }
   }
 
@@ -532,8 +551,11 @@
             <td>${itemsText}</td>
             <td>${o.totalCups}</td>
             <td><strong>$${o.totalAmount}</strong></td>
-            <td>
-              <button type="button" class="btn-remove" data-del-order="${o.id}" title="刪除此筆">✕</button>
+            <td class="no-print">
+              <div class="row-actions">
+                <button type="button" class="btn-edit" data-edit-order="${o.id}" title="修正此筆">✏️ 修正</button>
+                <button type="button" class="btn-remove" data-del-order="${o.id}" title="刪除此筆">✕</button>
+              </div>
             </td>
           </tr>
         `;
@@ -749,25 +771,203 @@
     });
     els.btnGenerateShortUrl.addEventListener("click", generateShortUrl);
     els.btnDownloadQr.addEventListener("click", downloadQrImage);
+    els.btnCopyBackupShort.addEventListener("click", () =>
+      copyText(document.getElementById("backupShortUrlText").textContent, "已複製備用縮網址")
+    );
+    els.btnCopyBackupPrimary.addEventListener("click", () =>
+      copyText(document.getElementById("backupPrimaryUrl").textContent, "已複製備用主站網址")
+    );
 
-    els.btnClearAllRecords.addEventListener("click", () => {
-      if (state.orders.length === 0) return;
-      if (confirm("確定要清除全部南投國中訂購紀錄嗎？")) {
-        state.orders = [];
-        saveOrders();
-        renderRecordsModal();
-        showToast("已清除全部訂購紀錄");
+    els.btnToggleAdminLock.addEventListener("click", () => {
+      if (state.adminUnlocked) {
+        state.adminUnlocked = false;
+        updateAdminStatusUi();
+        showToast("已重新鎖定管理權限");
+      } else {
+        requireAdmin(() => {
+          showToast("已驗證管理權限");
+        });
       }
     });
 
-    els.recordsTbody.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-del-order]");
-      if (!btn) return;
-      const id = btn.dataset.delOrder;
-      state.orders = state.orders.filter((o) => o.id !== id);
-      saveOrders();
-      renderRecordsModal();
+    els.authForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = els.authPasswordInput.value.trim();
+      if (btoa(val) === "MDQ5") {
+        state.adminUnlocked = true;
+        els.authModal.hidden = true;
+        els.authPasswordInput.value = "";
+        els.authErrorMsg.hidden = true;
+        updateAdminStatusUi();
+        const cb = state.pendingAdminAction;
+        state.pendingAdminAction = null;
+        if (typeof cb === "function") cb();
+      } else {
+        els.authErrorMsg.hidden = false;
+        els.authPasswordInput.focus();
+      }
     });
+
+    els.editOrderForm.addEventListener("submit", saveEditedOrder);
+
+    els.btnClearAllRecords.addEventListener("click", () => {
+      if (state.orders.length === 0) return;
+      requireAdmin(() => {
+        if (confirm("確定要清除全部南投國中訂購紀錄嗎？")) {
+          state.orders = [];
+          saveOrders();
+          renderRecordsModal();
+          showToast("已清除全部訂購紀錄");
+        }
+      });
+    });
+
+    els.recordsTbody.addEventListener("click", (e) => {
+      const delBtn = e.target.closest("[data-del-order]");
+      if (delBtn) {
+        const id = delBtn.dataset.delOrder;
+        requireAdmin(() => {
+          if (confirm("確定要刪除此筆訂購紀錄嗎？")) {
+            state.orders = state.orders.filter((o) => o.id !== id);
+            saveOrders();
+            renderRecordsModal();
+            showToast("已刪除該筆訂購紀錄");
+          }
+        });
+        return;
+      }
+
+      const editBtn = e.target.closest("[data-edit-order]");
+      if (editBtn) {
+        const id = editBtn.dataset.editOrder;
+        requireAdmin(() => openEditOrderModal(id));
+      }
+    });
+  }
+
+  function requireAdmin(callback) {
+    if (state.adminUnlocked) {
+      callback();
+      return;
+    }
+    state.pendingAdminAction = callback;
+    els.authPasswordInput.value = "";
+    els.authErrorMsg.hidden = true;
+    els.authModal.hidden = false;
+    setTimeout(() => els.authPasswordInput.focus(), 50);
+  }
+
+  function updateAdminStatusUi() {
+    if (state.adminUnlocked) {
+      els.adminStatusBadge.textContent = "🔓 已驗證";
+      els.adminStatusBadge.className = "admin-badge unlocked";
+      els.btnToggleAdminLock.textContent = "重新鎖定";
+    } else {
+      els.adminStatusBadge.textContent = "🔒 僅供檢視（修正／刪除需驗證）";
+      els.adminStatusBadge.className = "admin-badge locked";
+      els.btnToggleAdminLock.textContent = "解鎖管理";
+    }
+  }
+
+  function openEditOrderModal(orderId) {
+    const order = state.orders.find((o) => o.id === orderId);
+    if (!order) return;
+    state.editingOrderId = orderId;
+    els.editStudentName.value = order.student.name;
+    els.editStudentGrade.value = order.student.grade;
+    els.editStudentClass.value = order.student.cls;
+    els.editStudentSeat.value = order.student.seat;
+
+    renderEditOrderItems(order.items);
+    els.editOrderModal.hidden = false;
+  }
+
+  function renderEditOrderItems(items) {
+    const sweetOpts = ["7分糖", "5分糖", "3分糖", "無糖", "甜度固定"];
+    const iceOpts = ["少冰", "多冰", "去冰", "熱飲"];
+    const toppingOpts = ["", ...window.MENU_META.toppings];
+
+    els.editOrderItemsContainer.innerHTML = items
+      .map((item, idx) => {
+        const sweetSelect = sweetOpts
+          .map((s) => `<option value="${s}" ${item.sweetness === s ? "selected" : ""}>${s}</option>`)
+          .join("");
+        const iceSelect = iceOpts
+          .map((ic) => `<option value="${ic}" ${item.ice === ic ? "selected" : ""}>${ic}</option>`)
+          .join("");
+        const topSelect = toppingOpts
+          .map(
+            (t) =>
+              `<option value="${t}" ${item.topping === t ? "selected" : ""}>${t ? `加${t}` : "不加料"}</option>`
+          )
+          .join("");
+
+        return `
+          <div class="edit-item-row" data-edit-idx="${idx}">
+            <div class="edit-item-top">
+              <span>${escapeHtml(item.drinkName)}（${escapeHtml(item.size)}・$${item.unitPrice}）</span>
+              ${
+                items.length > 1
+                  ? `<button type="button" class="btn-remove" data-remove-edit-item="${idx}" title="移除此杯">✕</button>`
+                  : ""
+              }
+            </div>
+            <div class="edit-item-fields">
+              <select class="edit-sweet">${sweetSelect}</select>
+              <select class="edit-ice">${iceSelect}</select>
+              <select class="edit-topping">${topSelect}</select>
+              <input type="number" class="edit-qty" min="1" max="99" value="${item.qty}" />
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    els.editOrderItemsContainer.querySelectorAll("[data-remove-edit-item]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const order = state.orders.find((o) => o.id === state.editingOrderId);
+        if (!order || order.items.length <= 1) return;
+        const idx = Number(btn.dataset.removeEditItem);
+        const clone = order.items.map((it) => ({ ...it }));
+        clone.splice(idx, 1);
+        order.items = clone;
+        renderEditOrderItems(order.items);
+      });
+    });
+  }
+
+  function saveEditedOrder(e) {
+    e.preventDefault();
+    const order = state.orders.find((o) => o.id === state.editingOrderId);
+    if (!order) return;
+
+    const name = els.editStudentName.value.trim();
+    const grade = els.editStudentGrade.value;
+    const cls = els.editStudentClass.value;
+    const seat = Number(els.editStudentSeat.value);
+
+    if (!name || !grade || !cls || !seat || seat < 1 || seat > 50) {
+      showToast("請確認學生資料填寫完整");
+      return;
+    }
+
+    const rows = els.editOrderItemsContainer.querySelectorAll(".edit-item-row");
+    rows.forEach((row, idx) => {
+      if (!order.items[idx]) return;
+      order.items[idx].sweetness = row.querySelector(".edit-sweet").value;
+      order.items[idx].ice = row.querySelector(".edit-ice").value;
+      order.items[idx].topping = row.querySelector(".edit-topping").value;
+      order.items[idx].qty = Math.max(1, Math.min(99, Number(row.querySelector(".edit-qty").value) || 1));
+    });
+
+    order.student = { name, grade, cls, seat };
+    order.totalCups = order.items.reduce((s, i) => s + i.qty, 0);
+    order.totalAmount = order.items.reduce((s, i) => s + i.unitPrice * i.qty, 0);
+
+    saveOrders();
+    renderRecordsModal();
+    els.editOrderModal.hidden = true;
+    showToast(`已更新 ${grade}${cls} ${seat}號 ${name} 的訂購資料`);
   }
 
   function switchPage(pageId) {
